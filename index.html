@@ -7,10 +7,10 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
 
-  //CSS
+  /* CSS */
 
   <style>
-   //Reset and base styles
+  /* Reset and base styles */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -63,7 +63,7 @@
       z-index: 1;
     }
 
-    /*Header */
+    /* Header */
     header {
       text-align: center;
       margin-bottom: 2rem;
@@ -171,7 +171,7 @@
     .card-preview.valid   .card-status .card-value { color: var(--valid); }
     .card-preview.invalid .card-status .card-value { color: var(--invalid); }
 
-    /* ---------- Form Section ---------- */
+    /* Form Section */
     .form-section {
       animation: fadeUp 0.5s 0.2s ease both;
     }
@@ -226,7 +226,7 @@
       gap: 4px;
     }
 
-    /* ---------- Validate Button ---------- */
+    /* Validate Button */
     .validate-btn {
       width: 100%;
       padding: 14px;
@@ -250,7 +250,7 @@
     .validate-btn:active:not(:disabled) { transform: scale(0.98); }
     .validate-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* ---------- Result Panel ---------- */
+    /* Result Pannel */
     .result-panel {
       background: var(--surface);
       border: 1px solid var(--border2);
@@ -277,7 +277,7 @@
     .badge-valid   { background: var(--valid-bg);   color: var(--valid); }
     .badge-invalid { background: var(--invalid-bg); color: var(--invalid); }
 
-    /* ---------- History ---------- */
+    /* History Section */
     .history-section { animation: fadeUp 0.3s ease both; }
     .history-header {
       display: flex;
@@ -318,11 +318,11 @@
     .h-type  { color: var(--muted); font-size: 12px; min-width: 110px; }
     .badge-sm { padding: 3px 9px; font-size: 11px; }
 
-    /* ---------- Animations ---------- */
+    /* Animations */
     @keyframes fadeUp   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes fadeDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* ---------- Responsive ---------- */
+    /* Responsive */
     @media (max-width: 480px) {
       .card-preview { padding: 20px 22px; }
       .card-number  { font-size: 16px; letter-spacing: 2px; }
@@ -430,11 +430,10 @@
 
   </div>
 
-  <!-- ============================================================
-       JavaScript
-  ============================================================ -->
+/* JAVASCRIPT */
+  
   <script>
-    /* -------- Utility helpers -------- */
+    /* Utility Helper */
     function isDigitsOnly(s) {
       return /^\d+$/.test(s);
     }
@@ -444,11 +443,11 @@
     }
 
     function formatForDisplay(digits) {
-      // Insert spaces every 4 digits for readability
+      // Inserting spaces every 4 digits for readability
       return digits.replace(/(.{4})/g, '$1 ').trim();
     }
 
-    /* -------- Card-type detection -------- */
+    /* Card-type Detection */
     function detectCardType(num) {
       const len = num.length;
       if ((len === 13 || len === 16 || len === 19) && num[0] === '4')
@@ -464,7 +463,7 @@
       return 'Unknown';
     }
 
-    // Detect type from partial input (for live preview)
+    // Detect type from partial input 
     function detectPartialType(num) {
       if (!num) return '';
       if (num[0] === '4') return 'Visa';
@@ -475,7 +474,7 @@
       return '';
     }
 
-    /* -------- Luhn algorithm -------- */
+    /* LUHN ALGO */
     function validateLuhn(num) {
       let sum = 0;
       const len = num.length;
@@ -490,7 +489,7 @@
       return sum % 10 === 0;
     }
 
-    /* -------- DOM references -------- */
+    /* DOM */
     const cardInput      = document.getElementById('cardInput');
     const validateBtn    = document.getElementById('validateBtn');
     const cardPreview    = document.getElementById('cardPreview');
@@ -507,19 +506,19 @@
     let history = [];
     let currentDigits = '';
 
-    /* -------- Live card preview update -------- */
+    /* Live card preview update */
     function updateCardPreview(digits) {
       // Network label
       cardNetwork.textContent = detectPartialType(digits);
 
-      // Number display — show last 4 digits, rest masked
+      // last four digits only
       if (!digits) {
         cardDisplay.innerHTML = '<span class="dim">•••• •••• •••• ••••</span>';
       } else {
         const padded = digits.padEnd(16, '•');
         const g = [padded.slice(0,4), padded.slice(4,8), padded.slice(8,12), padded.slice(12,16)];
         // Show real digits only in the last group that is being typed
-        const typed = Math.ceil(digits.length / 4); // which group we're in
+        const typed = Math.ceil(digits.length / 4); // which group we are in
         const rendered = g.map((grp, i) => {
           if (i < typed - 1) return `<span class="dim">${'*'.repeat(grp.replace(/•/g,'').length || 4)}${'•'.repeat(grp.replace(/[^•]/g,'').length)}</span>`;
           if (i === typed - 1) return `<span>${grp}</span>`;
@@ -529,7 +528,7 @@
       }
     }
 
-    /* -------- Input event -------- */
+    /* INPUT */
     cardInput.addEventListener('input', function () {
       // Strip non-digits, cap at 19
       const raw   = this.value.replace(/\D/g, '').slice(0, 19);
@@ -556,7 +555,7 @@
       cardInput.classList.remove('input-valid', 'input-invalid');
     });
 
-    /* -------- Validate button -------- */
+    /* Valid button */
     validateBtn.addEventListener('click', function () {
       const num = currentDigits;
 
@@ -595,7 +594,7 @@
       hideError();
     });
 
-    /* -------- History rendering -------- */
+    /* History rendering */
     function renderHistory() {
       if (history.length === 0) {
         historySection.style.display = 'none';
@@ -619,13 +618,13 @@
       });
     }
 
-    /* -------- Clear history -------- */
+    /* Clear history */
     clearBtn.addEventListener('click', function () {
       history = [];
       renderHistory();
     });
 
-    /* -------- Helper: show / hide error -------- */
+    /* Show / hide error */
     function showError(msg) {
       errorText.textContent = msg;
       errorMsg.style.display = 'flex';
@@ -634,7 +633,7 @@
       errorMsg.style.display = 'none';
     }
 
-    /* -------- Helper: clear result panel -------- */
+    /* Clear result pannel */
     function clearResult() {
       resultPanel.style.display = 'none';
       cardPreview.classList.remove('valid', 'invalid');
