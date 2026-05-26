@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credit Card Validator</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  //CSS
+
+  <style>
+   //Reset and base styles
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --surface2:  #21262d;
+      --border:    rgba(255,255,255,0.08);
+      --border2:   rgba(255,255,255,0.14);
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --accent:    #378add;
+      --accent2:   #185fa5;
+      --valid:     #22c55e;
+      --invalid:   #ef4444;
+      --valid-bg:  rgba(34,197,94,0.12);
+      --invalid-bg:rgba(239,68,68,0.12);
+      --radius:    14px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* Background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(55,138,221,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(55,138,221,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      width: 100%;
+      max-width: 520px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /*Header */
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      animation: fadeDown 0.5s ease both;
+    }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      letter-spacing: -0.5px;
+    }
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .header-icon {
+      font-size: 2.2rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    /* Card Preview */
+    .card-preview {
+      width: 100%;
+      aspect-ratio: 1.586;
+      border-radius: 20px;
+      padding: 28px 32px;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      transition: box-shadow 0.4s ease;
+      animation: fadeUp 0.5s 0.1s ease both;
+    }
+    .card-preview.valid   { box-shadow: 0 0 0 2px var(--valid),   0 16px 48px rgba(34,197,94,0.2); }
+    .card-preview.invalid { box-shadow: 0 0 0 2px var(--invalid), 0 16px 48px rgba(239,68,68,0.2); }
+    .card-preview.neutral { box-shadow: 0 16px 48px rgba(0,0,0,0.4); }
+
+    /* decorative circles */
+    .card-preview::before,
+    .card-preview::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .card-preview::before {
+      width: 260px; height: 260px;
+      top: -80px; right: -80px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .card-preview::after {
+      width: 160px; height: 160px;
+      top: -30px; right: -30px;
+      border: 1px solid rgba(255,255,255,0.09);
+    }
+
+    .card-top    { display: flex; justify-content: space-between; align-items: center; }
+    .card-chip   {
+      width: 48px; height: 38px; border-radius: 7px;
+      background: linear-gradient(135deg, #c8a96e, #f0d080, #b89050);
+      position: relative; overflow: hidden;
+    }
+    .card-chip::after {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border-radius: 3px;
+      border: 1.5px solid rgba(100,60,0,0.25);
+      background: repeating-linear-gradient(
+        90deg, transparent, transparent 40%,
+        rgba(100,60,0,0.1) 40%, rgba(100,60,0,0.1) 60%,
+        transparent 60%
+      );
+    }
+    .card-network {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .card-number {
+      font-family: 'Space Mono', monospace;
+      font-size: clamp(15px, 4vw, 22px);
+      letter-spacing: 3px;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    .card-number .dim { color: rgba(255,255,255,0.3); }
+
+    .card-bottom { display: flex; justify-content: space-between; align-items: flex-end; }
+    .card-field  { display: flex; flex-direction: column; gap: 3px; }
+    .card-label  { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.4); }
+    .card-value  { font-family: 'Space Mono', monospace; font-size: 13px; color: rgba(255,255,255,0.85); }
+    .card-status { text-align: right; }
+    .card-status .card-value {
+      color: rgba(255,255,255,0.3);
+      transition: color 0.3s;
+    }
+    .card-preview.valid   .card-status .card-value { color: var(--valid); }
+    .card-preview.invalid .card-status .card-value { color: var(--invalid); }
+
+    /* ---------- Form Section ---------- */
+    .form-section {
+      animation: fadeUp 0.5s 0.2s ease both;
+    }
+    .field { margin-bottom: 1rem; }
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+      display: block;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap .input-icon {
+      position: absolute;
+      right: 14px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: var(--muted);
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 46px 13px 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'Space Mono', monospace;
+      font-size: 16px;
+      letter-spacing: 3px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="text"]::placeholder { color: var(--muted); letter-spacing: 2px; font-size: 14px; }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(55,138,221,0.12);
+    }
+    input[type="text"].input-valid   { border-color: var(--valid);   box-shadow: 0 0 0 3px rgba(34,197,94,0.1); }
+    input[type="text"].input-invalid { border-color: var(--invalid); box-shadow: 0 0 0 3px rgba(239,68,68,0.1); }
+    .input-wrap:focus-within .input-icon { color: var(--accent); }
+
+    .error-msg {
+      font-size: 12px;
+      color: var(--invalid);
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ---------- Validate Button ---------- */
+    .validate-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent2), var(--accent));
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'Sora', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+    }
+    .validate-btn:hover:not(:disabled)  { opacity: 0.88; transform: translateY(-1px); }
+    .validate-btn:active:not(:disabled) { transform: scale(0.98); }
+    .validate-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* ---------- Result Panel ---------- */
+    .result-panel {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.3s ease both;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 18px;
+      font-size: 13.5px;
+    }
+    .result-row + .result-row { border-top: 1px solid var(--border); }
+    .result-key  { color: var(--muted); }
+    .result-val  { font-family: 'Space Mono', monospace; font-size: 12.5px; color: var(--text); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; letter-spacing: 0.5px;
+    }
+    .badge-valid   { background: var(--valid-bg);   color: var(--valid); }
+    .badge-invalid { background: var(--invalid-bg); color: var(--invalid); }
+
+    /* ---------- History ---------- */
+    .history-section { animation: fadeUp 0.3s ease both; }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .history-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .clear-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 12px;
+      font-family: 'Sora', sans-serif;
+      text-decoration: underline;
+      padding: 0;
+    }
+    .clear-btn:hover { color: var(--invalid); }
+
+    .history-item {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 15px;
+      margin-bottom: 6px;
+      font-size: 13px;
+      animation: fadeUp 0.25s ease both;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-valid   { background: var(--valid); }
+    .dot-invalid { background: var(--invalid); }
+    .h-num   { font-family: 'Space Mono', monospace; flex: 1; font-size: 12px; }
+    .h-type  { color: var(--muted); font-size: 12px; min-width: 110px; }
+    .badge-sm { padding: 3px 9px; font-size: 11px; }
+
+    /* ---------- Animations ---------- */
+    @keyframes fadeUp   { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 480px) {
+      .card-preview { padding: 20px 22px; }
+      .card-number  { font-size: 16px; letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+
+    <!-- Header -->
+    <header>
+      <div class="header-icon"><i class="ti ti-shield-check"></i></div>
+      <h1>Credit Card Validator</h1>
+      <p>Luhn algorithm &middot; Card type detection &middot; Secure masking</p>
+    </header>
+
+    <!-- Card Visual -->
+    <div class="card-preview neutral" id="cardPreview">
+      <div class="card-top">
+        <div class="card-chip"></div>
+        <div class="card-network" id="cardNetwork"></div>
+      </div>
+      <div class="card-number" id="cardDisplay">
+        <span class="dim">•••• •••• •••• ••••</span>
+      </div>
+      <div class="card-bottom">
+        <div class="card-field">
+          <div class="card-label">Card holder</div>
+          <div class="card-value">— — — —</div>
+        </div>
+        <div class="card-field">
+          <div class="card-label">Expires</div>
+          <div class="card-value">MM / YY</div>
+        </div>
+        <div class="card-field card-status">
+          <div class="card-label">Status</div>
+          <div class="card-value" id="cardStatusText">Pending</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="form-section">
+
+      <div class="field">
+        <label class="field-label" for="cardInput">Card number</label>
+        <div class="input-wrap">
+          <input
+            type="text" id="cardInput"
+            inputmode="numeric" maxlength="23"
+            placeholder="•••• •••• •••• ••••"
+            autocomplete="cc-number"
+          />
+          <i class="ti ti-credit-card input-icon" id="inputIcon"></i>
+        </div>
+        <div class="error-msg" id="errorMsg" style="display:none">
+          <i class="ti ti-alert-circle"></i>
+          <span id="errorText"></span>
+        </div>
+      </div>
+
+      <button class="validate-btn" id="validateBtn" disabled>
+        <i class="ti ti-shield-check"></i>
+        Validate Card
+      </button>
+
+    </div>
+
+    <!-- Result Panel -->
+    <div class="result-panel" id="resultPanel" style="display:none">
+      <div class="result-row">
+        <span class="result-key">Masked number</span>
+        <span class="result-val" id="rMasked"></span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Card type</span>
+        <span class="result-val" id="rType"></span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Card length</span>
+        <span class="result-val" id="rLen"></span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Luhn check</span>
+        <span class="result-val" id="rLuhn"></span>
+      </div>
+      <div class="result-row">
+        <span class="result-key">Status</span>
+        <span id="rBadge"></span>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history-section" id="historySection" style="display:none">
+      <div class="history-header">
+        <div class="history-title">
+          <i class="ti ti-history" style="font-size:13px;vertical-align:-1px;margin-right:5px"></i>
+          Validation history
+        </div>
+        <button class="clear-btn" id="clearBtn">Clear all</button>
+      </div>
+      <div id="historyList"></div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================
+       JavaScript
+  ============================================================ -->
+  <script>
+    /* -------- Utility helpers -------- */
+    function isDigitsOnly(s) {
+      return /^\d+$/.test(s);
+    }
+
+    function maskCard(num) {
+      return '*'.repeat(Math.max(0, num.length - 4)) + num.slice(-4);
+    }
+
+    function formatForDisplay(digits) {
+      // Insert spaces every 4 digits for readability
+      return digits.replace(/(.{4})/g, '$1 ').trim();
+    }
+
+    /* -------- Card-type detection -------- */
+    function detectCardType(num) {
+      const len = num.length;
+      if ((len === 13 || len === 16 || len === 19) && num[0] === '4')
+        return 'Visa';
+      if (len === 16) {
+        const prefix = parseInt(num.slice(0, 2), 10);
+        if (prefix >= 51 && prefix <= 55) return 'Mastercard';
+      }
+      if (len === 15 && (num.slice(0, 2) === '34' || num.slice(0, 2) === '37'))
+        return 'American Express';
+      if (len === 16 && num.slice(0, 4) === '6011')
+        return 'Discover';
+      return 'Unknown';
+    }
+
+    // Detect type from partial input (for live preview)
+    function detectPartialType(num) {
+      if (!num) return '';
+      if (num[0] === '4') return 'Visa';
+      const p2 = parseInt(num.slice(0, 2), 10);
+      if (p2 >= 51 && p2 <= 55) return 'Mastercard';
+      if (num.slice(0, 2) === '34' || num.slice(0, 2) === '37') return 'American Express';
+      if (num.slice(0, 4) === '6011') return 'Discover';
+      return '';
+    }
+
+    /* -------- Luhn algorithm -------- */
+    function validateLuhn(num) {
+      let sum = 0;
+      const len = num.length;
+      for (let i = len - 2; i >= 0; i -= 2) {
+        let d = (num.charCodeAt(i) - 48) * 2;
+        if (d > 9) d = Math.floor(d / 10) + (d % 10);
+        sum += d;
+      }
+      for (let i = len - 1; i >= 0; i -= 2) {
+        sum += (num.charCodeAt(i) - 48);
+      }
+      return sum % 10 === 0;
+    }
+
+    /* -------- DOM references -------- */
+    const cardInput      = document.getElementById('cardInput');
+    const validateBtn    = document.getElementById('validateBtn');
+    const cardPreview    = document.getElementById('cardPreview');
+    const cardDisplay    = document.getElementById('cardDisplay');
+    const cardNetwork    = document.getElementById('cardNetwork');
+    const cardStatusText = document.getElementById('cardStatusText');
+    const errorMsg       = document.getElementById('errorMsg');
+    const errorText      = document.getElementById('errorText');
+    const resultPanel    = document.getElementById('resultPanel');
+    const historySection = document.getElementById('historySection');
+    const historyList    = document.getElementById('historyList');
+    const clearBtn       = document.getElementById('clearBtn');
+
+    let history = [];
+    let currentDigits = '';
+
+    /* -------- Live card preview update -------- */
+    function updateCardPreview(digits) {
+      // Network label
+      cardNetwork.textContent = detectPartialType(digits);
+
+      // Number display — show last 4 digits, rest masked
+      if (!digits) {
+        cardDisplay.innerHTML = '<span class="dim">•••• •••• •••• ••••</span>';
+      } else {
+        const padded = digits.padEnd(16, '•');
+        const g = [padded.slice(0,4), padded.slice(4,8), padded.slice(8,12), padded.slice(12,16)];
+        // Show real digits only in the last group that is being typed
+        const typed = Math.ceil(digits.length / 4); // which group we're in
+        const rendered = g.map((grp, i) => {
+          if (i < typed - 1) return `<span class="dim">${'*'.repeat(grp.replace(/•/g,'').length || 4)}${'•'.repeat(grp.replace(/[^•]/g,'').length)}</span>`;
+          if (i === typed - 1) return `<span>${grp}</span>`;
+          return `<span class="dim">${grp}</span>`;
+        });
+        cardDisplay.innerHTML = rendered.join(' ');
+      }
+    }
+
+    /* -------- Input event -------- */
+    cardInput.addEventListener('input', function () {
+      // Strip non-digits, cap at 19
+      const raw   = this.value.replace(/\D/g, '').slice(0, 19);
+      currentDigits = raw;
+
+      // Reformat with spaces
+      const formatted = formatForDisplay(raw);
+
+      // Preserve cursor position after reformatting
+      const selEnd = this.selectionEnd;
+      this.value   = formatted;
+      // Restore cursor (account for added spaces)
+      try { this.setSelectionRange(selEnd + (formatted.length - this.value.length + (formatted.length - raw.length)), selEnd + (formatted.length - raw.length)); } catch(e) {}
+
+      // Reset state
+      clearResult();
+      hideError();
+      updateCardPreview(raw);
+
+      // Enable button only if length in valid range
+      validateBtn.disabled = raw.length < 13 || raw.length > 19;
+
+      // Remove input coloring while editing
+      cardInput.classList.remove('input-valid', 'input-invalid');
+    });
+
+    /* -------- Validate button -------- */
+    validateBtn.addEventListener('click', function () {
+      const num = currentDigits;
+
+      // Validations
+      if (!isDigitsOnly(num) || num.length < 13 || num.length > 19) {
+        showError('Card number must be 13–19 digits.');
+        return;
+      }
+
+      const type  = detectCardType(num);
+      const valid = validateLuhn(num);
+
+      // Update card preview state
+      cardPreview.classList.remove('neutral', 'valid', 'invalid');
+      cardPreview.classList.add(valid ? 'valid' : 'invalid');
+      cardStatusText.textContent = valid ? 'Valid ✓' : 'Invalid ✗';
+
+      // Input border feedback
+      cardInput.classList.remove('input-valid', 'input-invalid');
+      cardInput.classList.add(valid ? 'input-valid' : 'input-invalid');
+
+      // Show result panel
+      document.getElementById('rMasked').textContent = maskCard(num);
+      document.getElementById('rType').textContent   = type;
+      document.getElementById('rLen').textContent    = num.length + ' digits';
+      document.getElementById('rLuhn').textContent   = valid ? 'Passed' : 'Failed';
+      const badge = document.getElementById('rBadge');
+      badge.className = 'badge ' + (valid ? 'badge-valid' : 'badge-invalid');
+      badge.innerHTML = `<i class="ti ${valid ? 'ti-circle-check' : 'ti-circle-x'}"></i>${valid ? 'Valid' : 'Invalid'}`;
+      resultPanel.style.display = 'block';
+
+      // Save to history
+      history.push({ card: num, valid, type });
+      if (history.length > 10) history.shift();
+      renderHistory();
+      hideError();
+    });
+
+    /* -------- History rendering -------- */
+    function renderHistory() {
+      if (history.length === 0) {
+        historySection.style.display = 'none';
+        return;
+      }
+      historySection.style.display = 'block';
+      historyList.innerHTML = '';
+      history.slice().reverse().forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div class="dot ${h.valid ? 'dot-valid' : 'dot-invalid'}"></div>
+          <div class="h-num">${maskCard(h.card)}</div>
+          <div class="h-type">${h.type}</div>
+          <span class="badge badge-sm ${h.valid ? 'badge-valid' : 'badge-invalid'}">
+            <i class="ti ${h.valid ? 'ti-circle-check' : 'ti-circle-x'}"></i>
+            ${h.valid ? 'Valid' : 'Invalid'}
+          </span>
+        `;
+        historyList.appendChild(div);
+      });
+    }
+
+    /* -------- Clear history -------- */
+    clearBtn.addEventListener('click', function () {
+      history = [];
+      renderHistory();
+    });
+
+    /* -------- Helper: show / hide error -------- */
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorMsg.style.display = 'flex';
+    }
+    function hideError() {
+      errorMsg.style.display = 'none';
+    }
+
+    /* -------- Helper: clear result panel -------- */
+    function clearResult() {
+      resultPanel.style.display = 'none';
+      cardPreview.classList.remove('valid', 'invalid');
+      cardPreview.classList.add('neutral');
+      cardStatusText.textContent = 'Pending';
+    }
+  </script>
+
+</body>
+</html>
